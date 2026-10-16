@@ -48,6 +48,7 @@ export type OrderItem = {
   quantity: number;
   subtotal: number;
   addOns?: string[];
+  category?: ProductCategory;
 };
 
 export type Order = {

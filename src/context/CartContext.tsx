@@ -227,6 +227,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       quantity: item.quantity,
       subtotal: item.unitTotalPrice * item.quantity,
       addOns: item.selectedAddOns.map((a) => `${a.name} (+Rp${a.price.toLocaleString("id-ID")})`),
+      category: item.product.category,
     }));
 
     const newOrder: Order = {

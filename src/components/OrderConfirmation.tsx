@@ -14,13 +14,18 @@ import {
   ShoppingBag,
   ImageIcon,
   Printer,
+  Coffee,
+  Cookie,
 } from "lucide-react";
 import Image from "next/image";
+import { formatThermalReceipt, groupOrderItems } from "@/utils/receipt";
 
 export const OrderConfirmation: React.FC = () => {
   const { lastOrder, setLastOrder } = useCart();
 
   if (!lastOrder) return null;
+
+  const groupedItems = groupOrderItems(lastOrder.items);
 
   const handleCloseAndReturn = () => {
     setLastOrder(null);
@@ -31,28 +36,8 @@ export const OrderConfirmation: React.FC = () => {
   };
 
   const handlePrintReceipt = async () => {
-    // Format untuk printer thermal 58mm (kurang lebih 32 karakter per baris)
-    let struk = `          BLIGUS COFFEE\n`;
-    struk += `--------------------------------\n`;
-    struk += `No: ${lastOrder.id}\n`;
-    struk += `Nama: ${lastOrder.customerName}\n`;
-    struk += `--------------------------------\n`;
-    
-    lastOrder.items.forEach(item => {
-      struk += `${item.name}\n`;
-      const qtyPrice = `${item.quantity}x ${item.unitTotalPrice || item.price}`;
-      const subtotal = `${item.subtotal}`;
-      const spaceCount = Math.max(1, 32 - qtyPrice.length - subtotal.length);
-      struk += `${qtyPrice}${" ".repeat(spaceCount)}${subtotal}\n`;
-    });
-    
-    struk += `--------------------------------\n`;
-    const totalText = "TOTAL";
-    const totalAmt = `${lastOrder.total}`;
-    const totalSpace = Math.max(1, 32 - totalText.length - totalAmt.length);
-    struk += `${totalText}${" ".repeat(totalSpace)}${totalAmt}\n`;
-    struk += `--------------------------------\n`;
-    struk += `          TERIMA KASIH\n\n\n`;
+    // Format untuk printer thermal 58mm (dipisah antara Minuman dan Gabin)
+    const struk = formatThermalReceipt(lastOrder);
 
     try {
       // Pastikan browser mendukung WebUSB API
@@ -141,6 +126,28 @@ export const OrderConfirmation: React.FC = () => {
     }${
       lastOrder.proofImage ? `\n*Status:* Bukti transfer telah dilampirkan` : ""
     }\n\nMohon dicek dan dihubungi jika pesanan sudah jadi ya, terima kasih!`
+  );
+
+  const renderItemRow = (item: any, idx: number) => (
+    <div key={idx} className="flex flex-col gap-0.5 text-xs pb-2 border-b border-[#352519]/5 last:border-0 last:pb-0">
+      <div className="flex items-center justify-between">
+        <div>
+          <span className="font-bold text-[#352519]">{item.name}</span>
+          <span className="text-[#352519]/60 ml-1.5">
+            {formatRupiah(item.unitTotalPrice || item.price)} × {item.quantity}
+          </span>
+        </div>
+        <span className="font-extrabold text-[#352519]">
+          {formatRupiah(item.subtotal)}
+        </span>
+      </div>
+
+      {item.addOns && item.addOns.length > 0 && (
+        <p className="text-[11px] text-[#352519]/70 pl-2 italic">
+          + {item.addOns.join(", ")}
+        </p>
+      )}
+    </div>
   );
 
   return (
@@ -250,28 +257,63 @@ export const OrderConfirmation: React.FC = () => {
                 Rincian Menu ({lastOrder.items.length} item)
               </h3>
 
-              <div className="space-y-2.5">
-                {lastOrder.items.map((item, idx) => (
-                  <div key={idx} className="flex flex-col gap-0.5 text-xs pb-2 border-b border-[#352519]/5 last:border-0 last:pb-0">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="font-bold text-[#352519]">{item.name}</span>
-                        <span className="text-[#352519]/60 ml-1.5">
-                          {formatRupiah(item.unitTotalPrice || item.price)} × {item.quantity}
-                        </span>
-                      </div>
-                      <span className="font-extrabold text-[#352519]">
-                        {formatRupiah(item.subtotal)}
+              <div className="space-y-3.5">
+                {groupedItems.minuman.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-[#352519] bg-[#352519]/5 px-2.5 py-1 rounded-lg">
+                      <span className="flex items-center gap-1.5">
+                        <Coffee className="w-3.5 h-3.5 text-[#352519]" />
+                        <span>Kopi & Minuman</span>
+                      </span>
+                      <span className="text-[10px] text-[#352519]/60 font-normal">
+                        {groupedItems.minuman.reduce((acc, i) => acc + i.quantity, 0)} item
                       </span>
                     </div>
-
-                    {item.addOns && item.addOns.length > 0 && (
-                      <p className="text-[11px] text-[#352519]/70 pl-2 italic">
-                        + {item.addOns.join(", ")}
-                      </p>
-                    )}
+                    {groupedItems.minuman.map((item, idx) => renderItemRow(item, idx))}
                   </div>
-                ))}
+                )}
+
+                {groupedItems.gabin.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-[#352519] bg-[#352519]/5 px-2.5 py-1 rounded-lg">
+                      <span className="flex items-center gap-1.5">
+                        <Cookie className="w-3.5 h-3.5 text-[#352519]" />
+                        <span>BliGus Gabin</span>
+                      </span>
+                      <span className="text-[10px] text-[#352519]/60 font-normal">
+                        {groupedItems.gabin.reduce((acc, i) => acc + i.quantity, 0)} item
+                      </span>
+                    </div>
+                    {groupedItems.gabin.map((item, idx) => renderItemRow(item, idx))}
+                  </div>
+                )}
+
+                {groupedItems.combo.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-[#352519] bg-[#352519]/5 px-2.5 py-1 rounded-lg">
+                      <span className="flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-[#352519]" />
+                        <span>Paket Combo</span>
+                      </span>
+                      <span className="text-[10px] text-[#352519]/60 font-normal">
+                        {groupedItems.combo.reduce((acc, i) => acc + i.quantity, 0)} item
+                      </span>
+                    </div>
+                    {groupedItems.combo.map((item, idx) => renderItemRow(item, idx))}
+                  </div>
+                )}
+
+                {groupedItems.lainnya.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-[#352519] bg-[#352519]/5 px-2.5 py-1 rounded-lg">
+                      <span>Lain-lain</span>
+                      <span className="text-[10px] text-[#352519]/60 font-normal">
+                        {groupedItems.lainnya.reduce((acc, i) => acc + i.quantity, 0)} item
+                      </span>
+                    </div>
+                    {groupedItems.lainnya.map((item, idx) => renderItemRow(item, idx))}
+                  </div>
+                )}
               </div>
 
               <div className="pt-3 border-t border-[#352519]/10 flex items-center justify-between">

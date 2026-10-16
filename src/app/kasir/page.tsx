@@ -48,10 +48,12 @@ import {
   LogOut,
   ShieldCheck,
   ShieldAlert,
+  Cookie,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "@/utils/supabase";
+import { formatThermalReceipt, groupOrderItems } from "@/utils/receipt";
 
 // Initial sample orders for fresh view
 const INITIAL_SAMPLE_ORDERS: Order[] = [
@@ -77,9 +79,19 @@ const INITIAL_SAMPLE_ORDERS: Order[] = [
         unitTotalPrice: 15000,
         quantity: 1,
         subtotal: 15000,
+        category: "Americano Series",
+      },
+      {
+        id: 23,
+        name: "Double Choco",
+        price: 10000,
+        unitTotalPrice: 10000,
+        quantity: 1,
+        subtotal: 10000,
+        category: "BliGus Gabin",
       },
     ],
-    total: 57000,
+    total: 67000,
     status: "Sedang Diproses",
     createdAt: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
   },
@@ -781,7 +793,14 @@ export default function CashierDashboardPage() {
         ? `[Kasir - ${posPaymentMethod}] ${posNotes}`
         : `[Pesanan Kasir - ${posPaymentMethod}]`,
       items: posCart.map(i => ({
-        id: i.product.id, name: i.product.name, price: i.product.price, unitTotalPrice: i.unitTotalPrice, quantity: i.quantity, subtotal: i.subtotal, addOns: i.selectedAddOns.map(a => a.name)
+        id: i.product.id,
+        name: i.product.name,
+        price: i.product.price,
+        unitTotalPrice: i.unitTotalPrice,
+        quantity: i.quantity,
+        subtotal: i.subtotal,
+        addOns: i.selectedAddOns.map(a => a.name),
+        category: i.product.category,
       })),
       total: posTotal,
       status: "Siap Diambil",
@@ -817,28 +836,8 @@ export default function CashierDashboardPage() {
   const handlePrintReceipt = async () => {
     if (!receiptOrder) return;
 
-    // Format untuk printer thermal 58mm (kurang lebih 32 karakter per baris)
-    let struk = `          BLIGUS COFFEE\n`;
-    struk += `--------------------------------\n`;
-    struk += `No: ${receiptOrder.id}\n`;
-    struk += `Nama: ${receiptOrder.customerName}\n`;
-    struk += `--------------------------------\n`;
-    
-    receiptOrder.items.forEach(item => {
-      struk += `${item.name}\n`;
-      const qtyPrice = `${item.quantity}x ${item.unitTotalPrice || item.price}`;
-      const subtotal = `${item.subtotal}`;
-      const spaceCount = Math.max(1, 32 - qtyPrice.length - subtotal.length);
-      struk += `${qtyPrice}${" ".repeat(spaceCount)}${subtotal}\n`;
-    });
-    
-    struk += `--------------------------------\n`;
-    const totalText = "TOTAL";
-    const totalAmt = `${receiptOrder.total}`;
-    const totalSpace = Math.max(1, 32 - totalText.length - totalAmt.length);
-    struk += `${totalText}${" ".repeat(totalSpace)}${totalAmt}\n`;
-    struk += `--------------------------------\n`;
-    struk += `          TERIMA KASIH\n\n\n`;
+    // Format untuk printer thermal 58mm (dipisah antara Minuman dan Gabin)
+    const struk = formatThermalReceipt(receiptOrder, { productList: dbProducts });
 
     try {
       if (!(navigator as any).usb) {
@@ -2607,7 +2606,7 @@ export default function CashierDashboardPage() {
           />
 
           <div className="min-h-screen px-4 py-8 flex items-center justify-center">
-            <div className="relative max-w-sm w-full bg-white rounded-3xl shadow-2xl p-6 border border-gray-200 z-10 space-y-4 font-mono animate-scale-up text-xs text-black">
+            <div className="relative max-w-sm w-full bg-white rounded-3xl shadow-2xl p-6 border border-gray-200 z-10 space-y-4 font-mono animate-scale-up text-xs text-black receipt-printable">
               
               {/* Receipt Header */}
               <div className="text-center space-y-1 pb-3 border-b border-dashed border-gray-300">
@@ -2641,24 +2640,126 @@ export default function CashierDashboardPage() {
                 )}
               </div>
 
-              {/* Items List */}
-              <div className="space-y-2 py-2 border-b border-dashed border-gray-300">
-                {receiptOrder.items.map((item, idx) => (
-                  <div key={idx} className="space-y-0.5">
-                    <div className="flex justify-between font-bold">
-                      <span>
-                        {item.name} x{item.quantity}
-                      </span>
-                      <span>{formatRupiah(item.subtotal)}</span>
-                    </div>
-                    {item.addOns && item.addOns.length > 0 && (
-                      <p className="text-[10px] text-gray-600 pl-2">
-                        + {item.addOns.join(", ")}
-                      </p>
+              {/* Items List - Dipisah Minuman dan Gabin */}
+              {(() => {
+                const modalGrouped = groupOrderItems(receiptOrder.items, dbProducts);
+                return (
+                  <div className="space-y-3 py-2 border-b border-dashed border-gray-300">
+                    {modalGrouped.minuman.length > 0 && (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] font-black tracking-wider uppercase bg-amber-50 text-amber-950 border border-amber-200/80 px-2 py-0.5 rounded">
+                          <span className="flex items-center gap-1">
+                            <Coffee className="w-3 h-3 text-amber-800" />
+                            [ KOPI & MINUMAN ]
+                          </span>
+                          <span className="font-normal text-[9px] text-amber-800">
+                            {modalGrouped.minuman.reduce((acc, i) => acc + i.quantity, 0)} item
+                          </span>
+                        </div>
+                        {modalGrouped.minuman.map((item, idx) => (
+                          <div key={idx} className="space-y-0.5 pl-1">
+                            <div className="flex justify-between font-bold">
+                              <span>
+                                {item.name} x{item.quantity}
+                              </span>
+                              <span>{formatRupiah(item.subtotal)}</span>
+                            </div>
+                            {item.addOns && item.addOns.length > 0 && (
+                              <p className="text-[10px] text-gray-600 pl-2">
+                                + {item.addOns.join(", ")}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {modalGrouped.gabin.length > 0 && (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] font-black tracking-wider uppercase bg-orange-50 text-orange-950 border border-orange-200/80 px-2 py-0.5 rounded">
+                          <span className="flex items-center gap-1">
+                            <Cookie className="w-3 h-3 text-orange-800" />
+                            [ BLIGUS GABIN ]
+                          </span>
+                          <span className="font-normal text-[9px] text-orange-800">
+                            {modalGrouped.gabin.reduce((acc, i) => acc + i.quantity, 0)} item
+                          </span>
+                        </div>
+                        {modalGrouped.gabin.map((item, idx) => (
+                          <div key={idx} className="space-y-0.5 pl-1">
+                            <div className="flex justify-between font-bold">
+                              <span>
+                                {item.name} x{item.quantity}
+                              </span>
+                              <span>{formatRupiah(item.subtotal)}</span>
+                            </div>
+                            {item.addOns && item.addOns.length > 0 && (
+                              <p className="text-[10px] text-gray-600 pl-2">
+                                + {item.addOns.join(", ")}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {modalGrouped.combo.length > 0 && (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] font-black tracking-wider uppercase bg-purple-50 text-purple-950 border border-purple-200/80 px-2 py-0.5 rounded">
+                          <span className="flex items-center gap-1">
+                            <Sparkles className="w-3 h-3 text-purple-800" />
+                            [ PAKET COMBO ]
+                          </span>
+                          <span className="font-normal text-[9px] text-purple-800">
+                            {modalGrouped.combo.reduce((acc, i) => acc + i.quantity, 0)} item
+                          </span>
+                        </div>
+                        {modalGrouped.combo.map((item, idx) => (
+                          <div key={idx} className="space-y-0.5 pl-1">
+                            <div className="flex justify-between font-bold">
+                              <span>
+                                {item.name} x{item.quantity}
+                              </span>
+                              <span>{formatRupiah(item.subtotal)}</span>
+                            </div>
+                            {item.addOns && item.addOns.length > 0 && (
+                              <p className="text-[10px] text-gray-600 pl-2">
+                                + {item.addOns.join(", ")}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {modalGrouped.lainnya.length > 0 && (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] font-black tracking-wider uppercase bg-gray-100 text-gray-800 border border-gray-200 px-2 py-0.5 rounded">
+                          <span>[ LAINNYA ]</span>
+                          <span className="font-normal text-[9px] text-gray-600">
+                            {modalGrouped.lainnya.reduce((acc, i) => acc + i.quantity, 0)} item
+                          </span>
+                        </div>
+                        {modalGrouped.lainnya.map((item, idx) => (
+                          <div key={idx} className="space-y-0.5 pl-1">
+                            <div className="flex justify-between font-bold">
+                              <span>
+                                {item.name} x{item.quantity}
+                              </span>
+                              <span>{formatRupiah(item.subtotal)}</span>
+                            </div>
+                            {item.addOns && item.addOns.length > 0 && (
+                              <p className="text-[10px] text-gray-600 pl-2">
+                                + {item.addOns.join(", ")}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     )}
                   </div>
-                ))}
-              </div>
+                );
+              })()}
 
               {/* Total Calculation */}
               <div className="space-y-1 py-1 border-b border-dashed border-gray-300 font-bold">
@@ -2680,7 +2781,7 @@ export default function CashierDashboardPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-2 pt-3 font-sans">
+              <div className="flex items-center gap-2 pt-3 font-sans no-print">
                 <button
                   onClick={handlePrintReceipt}
                   className="flex-1 py-2 rounded-xl bg-[#352519] text-[#EEEBE7] text-xs font-bold hover:bg-[#251910] flex items-center justify-center gap-1.5 shadow-sm"
