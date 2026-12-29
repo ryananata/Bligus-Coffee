@@ -1,8 +1,8 @@
 export type ProductCategory =
   | "Signature Series"
   | "Coffee Series"
-  | "Americano Series"
-  | "Non-Coffee Series"
+  | "Matcha Series"
+  | "Chocolate Series"
   | "BliGus Gabin"
   | "Combo / Bundling";
 

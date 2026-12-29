@@ -23,8 +23,8 @@ const GABIN_FLAVORS = [
 const DRINK_CATEGORIES: ProductCategory[] = [
   "Signature Series",
   "Coffee Series",
-  "Americano Series",
-  "Non-Coffee Series",
+  "Matcha Series",
+  "Chocolate Series",
 ];
 
 /**

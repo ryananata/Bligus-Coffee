@@ -63,7 +63,7 @@ export function getAddOnsForProduct(product: Product | { name: string; category:
   }
 
   // Signature & Americano: ONLY +1 Shot Espresso
-  if (product.category === "Signature Series" || product.category === "Americano Series") {
+  if (product.category === "Signature Series" || name === "americano") {
     return ESPRESSO_ONLY_ADDONS;
   }
 
@@ -73,7 +73,7 @@ export function getAddOnsForProduct(product: Product | { name: string; category:
   }
 
   // Non-Coffee Series: Foam Milk & Sea Salt Cream
-  if (product.category === "Non-Coffee Series") {
+  if (product.category === "Matcha Series" || product.category === "Chocolate Series") {
     return NON_COFFEE_SERIES_ADDONS;
   }
 
@@ -89,13 +89,13 @@ export function getAddOnsForProduct(product: Product | { name: string; category:
  * Fallback / General category helper
  */
 export function getAddOnsForCategory(category: ProductCategory): AddOn[] {
-  if (category === "Signature Series" || category === "Americano Series") {
+  if (category === "Signature Series") {
     return ESPRESSO_ONLY_ADDONS;
   }
   if (category === "Coffee Series") {
     return COFFEE_SERIES_ADDONS;
   }
-  if (category === "Non-Coffee Series") {
+  if (category === "Matcha Series" || category === "Chocolate Series") {
     return NON_COFFEE_SERIES_ADDONS;
   }
   if (category === "BliGus Gabin" || category === "Combo / Bundling") {

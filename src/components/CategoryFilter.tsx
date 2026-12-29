@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ProductCategory } from "@/types";
-import { Coffee, CupSoda, Flame, Sparkles, LayoutGrid, Cookie, Package } from "lucide-react";
+import { Coffee, Sparkles, LayoutGrid, Cookie, Package, Leaf, Heart } from "lucide-react";
 
 export type FilterCategory = "Semua" | ProductCategory;
 
@@ -13,8 +13,8 @@ interface CategoryFilterProps {
     Semua: number;
     "Signature Series": number;
     "Coffee Series": number;
-    "Americano Series": number;
-    "Non-Coffee Series": number;
+    "Matcha Series": number;
+    "Chocolate Series": number;
     "BliGus Gabin": number;
     "Combo / Bundling": number;
   };
@@ -24,8 +24,8 @@ const CATEGORIES: { id: FilterCategory; label: string; icon: React.FC<{ classNam
   { id: "Semua", label: "Semua Menu", icon: LayoutGrid },
   { id: "Signature Series", label: "Signature Series", icon: Sparkles },
   { id: "Coffee Series", label: "Coffee Series", icon: Coffee },
-  { id: "Americano Series", label: "Americano Series", icon: Flame },
-  { id: "Non-Coffee Series", label: "Non-Coffee Series", icon: CupSoda },
+  { id: "Matcha Series", label: "Matcha Series", icon: Leaf },
+  { id: "Chocolate Series", label: "Chocolate Series", icon: Heart },
   { id: "BliGus Gabin", label: "BliGus Gabin", icon: Cookie },
   { id: "Combo / Bundling", label: "Combo / Bundling", icon: Package },
 ];

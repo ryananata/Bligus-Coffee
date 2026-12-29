@@ -108,6 +108,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             alt={product.name}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            unoptimized
             className={`object-contain p-2 transition-transform duration-500 group-hover:scale-105 drop-shadow-md ${
               imageLoaded ? "opacity-100" : "opacity-0"
             }`}

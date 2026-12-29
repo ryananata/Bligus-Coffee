@@ -79,7 +79,7 @@ const INITIAL_SAMPLE_ORDERS: Order[] = [
         unitTotalPrice: 15000,
         quantity: 1,
         subtotal: 15000,
-        category: "Americano Series",
+        category: "Coffee Series",
       },
       {
         id: 23,
@@ -134,14 +134,6 @@ type PosCartItem = {
   subtotal: number;
 };
 
-// Default valid credentials (can be customized by store owner)
-const VALID_CREDENTIALS = [
-  { username: "admin", password: "bligus2026" },
-  { username: "kasir", password: "bligus2026" },
-  { username: "bligus", password: "bligus2026" },
-  { username: "owner", password: "bligus2026" },
-];
-
 export default function CashierDashboardPage() {
   // Authentication State
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
@@ -156,6 +148,7 @@ export default function CashierDashboardPage() {
 
   // Menu State
   const [dbProducts, setDbProducts] = useState<Product[]>([]);
+  const [uploadingProductId, setUploadingProductId] = useState<number | null>(null);
   // Orders State
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedProof, setSelectedProof] = useState<string | null>(null);
@@ -187,16 +180,10 @@ export default function CashierDashboardPage() {
 
   // Check auth session on mount
   useEffect(() => {
-    try {
-      const auth = localStorage.getItem("bligus_admin_auth");
-      if (auth === "true") {
-        setIsAuthenticated(true);
-      } else {
-        setIsAuthenticated(false);
-      }
-    } catch {
-      setIsAuthenticated(false);
-    }
+    fetch("/api/admin/auth", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((result) => setIsAuthenticated(result.authenticated === true))
+      .catch(() => setIsAuthenticated(false));
   }, []);
 
   // Request Notification permission when authenticated
@@ -209,45 +196,30 @@ export default function CashierDashboardPage() {
   }, [isAuthenticated]);
 
   // Handle Login
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError("");
     setLoginLoading(true);
-
-    setTimeout(() => {
-      const user = loginUsername.trim().toLowerCase();
-      const pass = loginPassword.trim();
-
-      // Check against credentials list or shortcut PIN '2026'
-      const match =
-        VALID_CREDENTIALS.some(
-          (c) => c.username === user && c.password === pass
-        ) ||
-        (user === "admin" && pass === "2026") ||
-        (user === "kasir" && pass === "2026");
-
-      if (match) {
-        try {
-          localStorage.setItem("bligus_admin_auth", "true");
-        } catch {
-          // ignore
-        }
-        setIsAuthenticated(true);
-        setLoginError("");
-      } else {
-        setLoginError("Username atau Password salah. Silakan coba lagi.");
-      }
+    try {
+      const response = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: loginUsername.trim(), password: loginPassword }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Login gagal.");
+      setIsAuthenticated(true);
+      setLoginError("");
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : "Username atau password salah.");
+    } finally {
       setLoginLoading(false);
-    }, 400);
+    }
   };
 
   // Handle Logout (Instant lock & return to login screen)
-  const handleLogout = () => {
-    try {
-      localStorage.removeItem("bligus_admin_auth");
-    } catch {
-      // ignore
-    }
+  const handleLogout = async () => {
+    await fetch("/api/admin/auth", { method: "DELETE" }).catch(() => undefined);
     setIsAuthenticated(false);
     setLoginPassword("");
     setLoginError("");
@@ -650,6 +622,33 @@ export default function CashierDashboardPage() {
     }
   };
 
+  const updateProductImage = async (product: Product, file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      alert("Pilih file gambar JPG, PNG, atau WebP.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Ukuran gambar maksimal 5 MB.");
+      return;
+    }
+
+    setUploadingProductId(product.id);
+    try {
+      const form = new FormData();
+      form.set("image", file);
+      const response = await fetch(`/api/admin/products/${product.id}/image`, { method: "POST", body: form });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Gagal menyimpan gambar menu.");
+      setDbProducts((previous) => previous.map((item) => item.id === product.id ? { ...item, image: result.imageUrl } : item));
+    } catch (error: any) {
+      console.error("Product image update error:", error);
+      alert(`Gagal mengganti gambar. ${error instanceof Error ? error.message : "Coba login kembali atau periksa konfigurasi server."}`);
+    } finally {
+      setUploadingProductId(null);
+    }
+  };
+
   const handleOpenCustomization = (product: Product) => {
     setCustomizingProduct(product);
     setCustomAddOns([]);
@@ -1037,7 +1036,7 @@ export default function CashierDashboardPage() {
                   <input
                     type="text"
                     required
-                    placeholder="Masukkan username (contoh: admin)"
+                    placeholder="Masukkan username admin"
                     value={loginUsername}
                     onChange={(e) => setLoginUsername(e.target.value)}
                     className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[#EEEBE7] border border-[#352519]/15 text-xs text-[#352519] placeholder:text-[#352519]/40 focus:outline-none focus:ring-2 focus:ring-[#352519]/30 font-medium"
@@ -1048,14 +1047,14 @@ export default function CashierDashboardPage() {
               {/* Password */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold uppercase tracking-wider text-[#352519]/80">
-                  Password / PIN
+                  Password Admin
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#352519]/50" />
                   <input
                     type={showPassword ? "text" : "password"}
                     required
-                    placeholder="Masukkan password / PIN"
+                    placeholder="Masukkan password admin"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     className="w-full pl-10 pr-10 py-3 rounded-2xl bg-[#EEEBE7] border border-[#352519]/15 text-xs text-[#352519] placeholder:text-[#352519]/40 focus:outline-none focus:ring-2 focus:ring-[#352519]/30 font-medium"
@@ -1770,8 +1769,8 @@ export default function CashierDashboardPage() {
                     "Semua",
                     "Signature Series",
                     "Coffee Series",
-                    "Americano Series",
-                    "Non-Coffee Series",
+                    "Matcha Series",
+                    "Chocolate Series",
                     "BliGus Gabin",
                     "Combo / Bundling",
                   ] as const
@@ -2547,7 +2546,7 @@ export default function CashierDashboardPage() {
             <div>
               <h2 className="text-lg font-black text-[#352519]">Kelola Ketersediaan Menu</h2>
               <p className="text-xs text-[#352519]/70 mt-1">
-                Atur status (Tersedia / Tidak Tersedia) untuk setiap menu.
+                Atur ketersediaan dan ganti foto menu yang tampil di katalog.
               </p>
             </div>
           </div>
@@ -2565,6 +2564,7 @@ export default function CashierDashboardPage() {
                         alt={product.name}
                         fill
                         className="object-cover"
+                        unoptimized
                       />
                     </div>
                     <div>
@@ -2588,6 +2588,19 @@ export default function CashierDashboardPage() {
                       {isAvailable ? "Matikan" : "Hidupkan"}
                     </button>
                   </div>
+                  <label className={`mt-3 w-full text-center text-xs font-bold px-3 py-2 rounded-xl cursor-pointer transition-colors ${uploadingProductId === product.id ? "bg-gray-100 text-gray-400" : "bg-[#352519]/10 text-[#352519] hover:bg-[#352519]/20"}`}>
+                    {uploadingProductId === product.id ? "Mengunggah gambar…" : "Ganti gambar"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="sr-only"
+                      disabled={uploadingProductId !== null}
+                      onChange={(event) => {
+                        void updateProductImage(product, event.currentTarget.files?.[0]);
+                        event.currentTarget.value = "";
+                      }}
+                    />
+                  </label>
                 </div>
               );
             })}

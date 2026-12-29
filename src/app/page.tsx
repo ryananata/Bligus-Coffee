@@ -72,8 +72,8 @@ export default function Home() {
       Semua: products.length,
       "Signature Series": products.filter((p) => p.category === "Signature Series").length,
       "Coffee Series": products.filter((p) => p.category === "Coffee Series").length,
-      "Americano Series": products.filter((p) => p.category === "Americano Series").length,
-      "Non-Coffee Series": products.filter((p) => p.category === "Non-Coffee Series").length,
+      "Matcha Series": products.filter((p) => p.category === "Matcha Series").length,
+      "Chocolate Series": products.filter((p) => p.category === "Chocolate Series").length,
       "BliGus Gabin": products.filter((p) => p.category === "BliGus Gabin").length,
       "Combo / Bundling": products.filter((p) => p.category === "Combo / Bundling").length,
     };

@@ -1,0 +1,47 @@
+-- Sinkronisasi katalog sesuai poster menu terbaru.
+-- Jalankan di Supabase SQL Editor setelah meninjau daftar harga.
+INSERT INTO products (id, name, category, description, price, image_url, is_available, badge) VALUES
+(1,'Kopi Susu BliGus','Signature Series','Kopi susu khas BliGus yang creamy dan seimbang.',18000,'/images/products/kopi_susu_bligus.png',true,'Best Seller'),
+(2,'Golden Caramel','Signature Series','Kopi susu dengan karamel dan crumble renyah.',20000,'/images/products/golden_caramel.png',true,'Best Seller'),
+(3,'Matcha Berry','Signature Series','Matcha creamy dengan perpaduan buah berry.',20000,'/images/products/matcha_berry.png',true,NULL),
+(4,'Dubai Pistachio','Signature Series','Minuman pistachio khas BliGus.',20000,'/images/products/matcha.png',true,'New'),
+(5,'Americano','Coffee Series','Espresso klasik dengan air.',10000,'/images/products/americano.png',true,NULL),
+(6,'Latte','Coffee Series','Espresso dan susu lembut.',12000,'/images/products/kopi_susu_bligus.png',true,NULL),
+(7,'Dalgona','Coffee Series','Kopi susu dengan dalgona foam.',13000,'/images/products/dalgona.png',true,NULL),
+(8,'Berry-Cano','Coffee Series','Espresso dengan rasa berry segar.',15000,'/images/products/berrycano.png',true,NULL),
+(9,'Cappuccino','Coffee Series','Espresso dengan foam susu tebal.',15000,'/images/products/cappuccino.png',true,NULL),
+(10,'Caramel','Coffee Series','Kopi susu dengan saus karamel.',15000,'/images/products/caramel.png',true,NULL),
+(11,'Gula Aren','Coffee Series','Kopi susu dengan manis gula aren.',15000,'/images/products/gula_aren.png',true,NULL),
+(12,'Butterscotch','Coffee Series','Kopi susu dengan rasa butterscotch.',15000,'/images/products/butterscotch.png',true,NULL),
+(13,'Hazelnut','Coffee Series','Kopi susu dengan aroma hazelnut.',15000,'/images/products/hazelnut.png',true,NULL),
+(14,'Matcha','Matcha Series','Matcha dan susu creamy.',12000,'/images/products/matcha.png',true,NULL),
+(15,'Dirty Matcha','Matcha Series','Matcha, susu, dan espresso.',15000,'/images/products/dirty matcha.png',true,NULL),
+(16,'Matcharamel','Matcha Series','Matcha dengan karamel manis.',15000,'/images/products/matcha.png',true,NULL),
+(17,'Matchareo','Matcha Series','Matcha dengan taburan biskuit cokelat.',15000,'/images/products/matcha.png',true,NULL),
+(18,'Matcha Sea Salt','Matcha Series','Matcha dengan sea salt cream.',15000,'/images/products/matcha.png',true,NULL),
+(19,'Matcha Lava','Matcha Series','Matcha dengan saus cokelat.',15000,'/images/products/matcha.png',true,NULL),
+(20,'Chocolate','Chocolate Series','Cokelat dan susu creamy.',12000,'/images/products/Chocolate.png',true,NULL),
+(21,'Moccacino','Chocolate Series','Cokelat, kopi, dan susu.',15000,'/images/products/moccacino.png',true,NULL),
+(22,'Choco Sea Salt','Chocolate Series','Cokelat dengan sea salt cream.',15000,'/images/products/Chocolate.png',true,NULL),
+(23,'Oreo','Chocolate Series','Cokelat dengan biskuit Oreo.',15000,'/images/products/Chocolate.png',true,NULL),
+(24,'Chocoreo','Chocolate Series','Cokelat dengan remahan biskuit.',15000,'/images/products/Chocolate.png',true,NULL),
+(25,'Chocoberry','Chocolate Series','Cokelat dengan rasa berry.',15000,'/images/products/Chocolate.png',true,NULL),
+(26,'Double Choco','BliGus Gabin','Gabin dengan isian double chocolate.',10000,'/images/products/Double_Choco.PNG',true,NULL),
+(27,'Matcha Crunch','BliGus Gabin','Gabin dengan isian matcha crunch.',10000,'/images/products/Matcha_Crunch.PNG',true,NULL),
+(28,'Salted Caramel','BliGus Gabin','Gabin dengan isian salted caramel.',10000,'/images/products/Salted_Caramel.png',true,NULL),
+(29,'Cookies & Cream','BliGus Gabin','Gabin dengan isian cookies and cream.',10000,'/images/products/Cookies&Cream.PNG',true,NULL),
+(30,'Cheese Regal','BliGus Gabin','Gabin dengan isian cheese regal.',10000,'/images/products/Cheese_Regal.PNG',true,NULL),
+(31,'Matcha Berry Gabin','BliGus Gabin','Gabin dengan isian matcha berry.',10000,'/images/products/matcha_berry.png',true,NULL),
+(32,'BliGus 1','Combo / Bundling','Kopi Susu BliGus dan Cheese Regal.',26000,'/images/products/BliGus_Combo_1.PNG',true,NULL),
+(33,'BliGus 2','Combo / Bundling','Golden Caramel dan Salted Caramel.',28000,'/images/products/BliGus_Combo_2.PNG',true,NULL),
+(34,'Dubai Pistachio','BliGus Gabin','Gabin Dubai Pistachio dengan cokelat, pistachio, dan kunafa.',15000,'/images/products/Chocolate.png',true,'New')
+ON CONFLICT (id) DO UPDATE SET
+  name = EXCLUDED.name,
+  category = EXCLUDED.category,
+  description = EXCLUDED.description,
+  price = EXCLUDED.price,
+  image_url = EXCLUDED.image_url,
+  is_available = EXCLUDED.is_available,
+  badge = EXCLUDED.badge;
+
+SELECT setval(pg_get_serial_sequence('products', 'id'), (SELECT MAX(id) FROM products));
