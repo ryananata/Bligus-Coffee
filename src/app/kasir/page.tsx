@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Order, OrderItem, Product, AddOn, ProductCategory } from "@/types";
-import { PRODUCTS } from "@/data/products";
+import { POSTER_CATEGORY_ORDER, sortProductsByPosterOrder } from "@/data/products";
 import { getAddOnsForProduct, getAddOnsForCategory } from "@/data/addons";
 import { formatRupiah } from "@/utils/formatters";
 import {
@@ -325,7 +325,7 @@ export default function CashierDashboardPage() {
   // Load products from Supabase
   const fetchDbProducts = async () => {
     try {
-      const { data, error } = await supabase.from("products").select("*").order("category", { ascending: true }).order("price", { ascending: true });
+      const { data, error } = await supabase.from("products").select("*").order("id", { ascending: true });
       if (error) throw error;
       if (data) {
         const mapped: Product[] = data.map((row: any) => ({
@@ -338,7 +338,7 @@ export default function CashierDashboardPage() {
           isAvailable: row.is_available,
           badge: row.badge,
         }));
-        setDbProducts(mapped);
+        setDbProducts(sortProductsByPosterOrder(mapped));
       }
     } catch (e) {
       console.error(e);
@@ -2551,60 +2551,86 @@ export default function CashierDashboardPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {dbProducts.map((product) => {
-              const isAvailable = product.isAvailable;
+          {(() => {
+            const groupedByCategory = new Map<string, Product[]>();
+            for (const category of POSTER_CATEGORY_ORDER) {
+              groupedByCategory.set(category, []);
+            }
+            for (const product of dbProducts) {
+              const bucket = groupedByCategory.get(product.category) ?? [];
+              bucket.push(product);
+              groupedByCategory.set(product.category, bucket);
+            }
 
-              return (
-                <div key={product.id} className={`bg-white p-4 rounded-3xl border ${isAvailable ? 'border-[#352519]/20' : 'border-red-500/30 opacity-75'} shadow-sm flex flex-col justify-between transition-all`}>
-                  <div className="flex items-start gap-3">
-                    <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-[#EEEBE7] shrink-0 border border-[#352519]/10">
-                      <Image
-                        src={product.image}
-                        alt={product.name}
-                        fill
-                        className="object-cover"
-                        unoptimized
-                      />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-[#352519] leading-tight">{product.name}</h4>
-                      <p className="text-[10px] font-semibold text-[#352519]/60">{product.category}</p>
-                    </div>
-                  </div>
-                  
-                  <div className="mt-4 pt-3 border-t border-[#352519]/10 flex items-center justify-between">
-                    <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${isAvailable ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                      {isAvailable ? "Tersedia" : "Tidak Tersedia"}
+            return Array.from(groupedByCategory.entries())
+              .filter(([, items]) => items.length > 0)
+              .map(([category, items]) => (
+                <section key={category} className="space-y-3">
+                  <div className="flex items-center justify-between px-1">
+                    <h3 className="text-sm font-black uppercase tracking-wider text-[#352519]">
+                      {category}
+                    </h3>
+                    <span className="text-xs font-bold text-[#352519]/60">
+                      {items.length} menu
                     </span>
-                    <button
-                      onClick={() => toggleMenuAvailability(product.id)}
-                      className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all ${
-                        isAvailable 
-                          ? "bg-[#352519]/10 text-[#352519] hover:bg-[#352519]/20" 
-                          : "bg-[#352519] text-[#EEEBE7] shadow-sm hover:bg-[#251910]"
-                      }`}
-                    >
-                      {isAvailable ? "Matikan" : "Hidupkan"}
-                    </button>
                   </div>
-                  <label className={`mt-3 w-full text-center text-xs font-bold px-3 py-2 rounded-xl cursor-pointer transition-colors ${uploadingProductId === product.id ? "bg-gray-100 text-gray-400" : "bg-[#352519]/10 text-[#352519] hover:bg-[#352519]/20"}`}>
-                    {uploadingProductId === product.id ? "Mengunggah gambar…" : "Ganti gambar"}
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      className="sr-only"
-                      disabled={uploadingProductId !== null}
-                      onChange={(event) => {
-                        void updateProductImage(product, event.currentTarget.files?.[0]);
-                        event.currentTarget.value = "";
-                      }}
-                    />
-                  </label>
-                </div>
-              );
-            })}
-          </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {items.map((product) => {
+                      const isAvailable = product.isAvailable;
+
+                      return (
+                        <div key={product.id} className={`bg-white p-4 rounded-3xl border ${isAvailable ? 'border-[#352519]/20' : 'border-red-500/30 opacity-75'} shadow-sm flex flex-col justify-between transition-all`}>
+                          <div className="flex items-start gap-3">
+                            <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-[#EEEBE7] shrink-0 border border-[#352519]/10">
+                              <Image
+                                src={product.image}
+                                alt={product.name}
+                                fill
+                                className="object-cover"
+                                unoptimized
+                              />
+                            </div>
+                            <div>
+                              <h4 className="text-sm font-bold text-[#352519] leading-tight">{product.name}</h4>
+                              <p className="text-[10px] font-semibold text-[#352519]/60">{product.category}</p>
+                            </div>
+                          </div>
+                          
+                          <div className="mt-4 pt-3 border-t border-[#352519]/10 flex items-center justify-between">
+                            <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${isAvailable ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                              {isAvailable ? "Tersedia" : "Tidak Tersedia"}
+                            </span>
+                            <button
+                              onClick={() => toggleMenuAvailability(product.id)}
+                              className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all ${
+                                isAvailable 
+                                  ? "bg-[#352519]/10 text-[#352519] hover:bg-[#352519]/20" 
+                                  : "bg-[#352519] text-[#EEEBE7] shadow-sm hover:bg-[#251910]"
+                              }`}
+                            >
+                              {isAvailable ? "Matikan" : "Hidupkan"}
+                            </button>
+                          </div>
+                          <label className={`mt-3 w-full text-center text-xs font-bold px-3 py-2 rounded-xl cursor-pointer transition-colors ${uploadingProductId === product.id ? "bg-gray-100 text-gray-400" : "bg-[#352519]/10 text-[#352519] hover:bg-[#352519]/20"}`}>
+                            {uploadingProductId === product.id ? "Mengunggah gambar…" : "Ganti gambar"}
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="sr-only"
+                              disabled={uploadingProductId !== null}
+                              onChange={(event) => {
+                                void updateProductImage(product, event.currentTarget.files?.[0]);
+                                event.currentTarget.value = "";
+                              }}
+                            />
+                          </label>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              ));
+          })()}
         </main>
       )}
 

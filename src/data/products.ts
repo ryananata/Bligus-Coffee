@@ -1,4 +1,95 @@
-import { Product } from "@/types";
+import { Product, ProductCategory } from "@/types";
+
+export const POSTER_CATEGORY_ORDER: ProductCategory[] = [
+  "Signature Series",
+  "Coffee Series",
+  "Matcha Series",
+  "Chocolate Series",
+  "BliGus Gabin",
+  "Combo / Bundling",
+];
+
+const POSTER_ITEM_ORDER: Record<ProductCategory, string[][]> = {
+  "Signature Series": [
+    ["kopi susu bligus"],
+    ["golden caramel"],
+    ["matcha berry"],
+    ["dubai pistachio"],
+  ],
+  "Coffee Series": [
+    ["americano"],
+    ["latte"],
+    ["dalgona"],
+    ["berry-cano", "berry cano"],
+    ["cappuccino"],
+    ["caramel"],
+    ["gula aren"],
+    ["butterscotch"],
+    ["hazelnut"],
+  ],
+  "Matcha Series": [
+    ["matcha"],
+    ["dirty matcha"],
+    ["matcharamel"],
+    ["matchareo"],
+    ["matcha sea salt"],
+    ["matcha lava"],
+  ],
+  "Chocolate Series": [
+    ["chocolate"],
+    ["moccacino"],
+    ["choco sea salt"],
+    ["oreo"],
+    ["chocoreo"],
+    ["chocoberry"],
+  ],
+  "BliGus Gabin": [
+    ["dubai pistachio", "dubai pistachio gabin"],
+    ["double choco"],
+    ["matcha crunch"],
+    ["salted caramel"],
+    ["cookies & cream", "cookies and cream"],
+    ["cheese regal"],
+    ["matcha berry gabin", "matcha berry"],
+  ],
+  "Combo / Bundling": [
+    ["bligus 1"],
+    ["bligus 2"],
+  ],
+};
+
+function normalizeMenuName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function getCategoryOrderIndex(category: string): number {
+  const index = POSTER_CATEGORY_ORDER.indexOf(category as ProductCategory);
+  return index === -1 ? POSTER_CATEGORY_ORDER.length : index;
+}
+
+function getItemOrderIndex(product: Product): number {
+  const list = POSTER_ITEM_ORDER[product.category];
+  if (!list) return Number.MAX_SAFE_INTEGER;
+  const normalized = normalizeMenuName(product.name);
+  const index = list.findIndex((aliases) => aliases.includes(normalized));
+  return index === -1 ? list.length : index;
+}
+
+export function sortProductsByPosterOrder(products: Product[]): Product[] {
+  return [...products].sort((a, b) => {
+    const catDiff = getCategoryOrderIndex(a.category) - getCategoryOrderIndex(b.category);
+    if (catDiff !== 0) return catDiff;
+
+    if (a.category !== b.category) {
+      return a.category.localeCompare(b.category);
+    }
+
+    const itemDiff = getItemOrderIndex(a) - getItemOrderIndex(b);
+    if (itemDiff !== 0) return itemDiff;
+
+    return a.id - b.id;
+  });
+}
 
 // Menu terbaru mengikuti poster Signature Series dan BliGus Gabin.
 export const PRODUCTS: Product[] = [
@@ -31,13 +122,14 @@ export const PRODUCTS: Product[] = [
   { id: 24, name: "Chocoreo", category: "Chocolate Series", description: "Cokelat dengan remahan biskuit.", price: 15000, image: "/images/products/Chocolate.png", isAvailable: true },
   { id: 25, name: "Chocoberry", category: "Chocolate Series", description: "Cokelat dengan rasa berry.", price: 15000, image: "/images/products/Chocolate.png", isAvailable: true },
 
+  { id: 34, name: "Dubai Pistachio", category: "BliGus Gabin", description: "Gabin Dubai Pistachio dengan cokelat, pistachio, dan kunafa.", price: 15000, image: "/images/products/Chocolate.png", isAvailable: true, badge: "New" },
   { id: 26, name: "Double Choco", category: "BliGus Gabin", description: "Gabin dengan isian double chocolate.", price: 10000, image: "/images/products/Double_Choco.PNG", isAvailable: true },
   { id: 27, name: "Matcha Crunch", category: "BliGus Gabin", description: "Gabin dengan isian matcha crunch.", price: 10000, image: "/images/products/Matcha_Crunch.PNG", isAvailable: true },
   { id: 28, name: "Salted Caramel", category: "BliGus Gabin", description: "Gabin dengan isian salted caramel.", price: 10000, image: "/images/products/Salted_Caramel.png", isAvailable: true },
   { id: 29, name: "Cookies & Cream", category: "BliGus Gabin", description: "Gabin dengan isian cookies and cream.", price: 10000, image: "/images/products/Cookies&Cream.PNG", isAvailable: true },
   { id: 30, name: "Cheese Regal", category: "BliGus Gabin", description: "Gabin dengan isian cheese regal.", price: 10000, image: "/images/products/Cheese_Regal.PNG", isAvailable: true },
   { id: 31, name: "Matcha Berry Gabin", category: "BliGus Gabin", description: "Gabin dengan isian matcha berry.", price: 10000, image: "/images/products/matcha_berry.png", isAvailable: true },
+
   { id: 32, name: "BliGus 1", category: "Combo / Bundling", description: "Kopi Susu BliGus dan Cheese Regal.", price: 26000, image: "/images/products/BliGus_Combo_1.PNG", isAvailable: true },
   { id: 33, name: "BliGus 2", category: "Combo / Bundling", description: "Golden Caramel dan Salted Caramel.", price: 28000, image: "/images/products/BliGus_Combo_2.PNG", isAvailable: true },
-  { id: 34, name: "Dubai Pistachio", category: "BliGus Gabin", description: "Gabin Dubai Pistachio dengan cokelat, pistachio, dan kunafa.", price: 15000, image: "/images/products/Chocolate.png", isAvailable: true, badge: "New" },
 ];
